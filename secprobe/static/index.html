@@ -1,0 +1,1601 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>secprobe — AppSec Executive Dashboard</title>
+  <style>
+    :root {
+      --bg-app: #090d16;
+      --bg-surface: #111827;
+      --bg-surface-2: #161f32;
+      --bg-surface-hover: #1c273f;
+      --bg-code: #0b1120;
+      --border: #1e293b;
+      --border-strong: #334155;
+      --text-primary: #f1f5f9;
+      --text-secondary: #94a3b8;
+      --text-muted: #64748b;
+      --accent: #38bdf8;
+      --accent-hover: #0ea5e9;
+      --accent-glow: rgba(56, 189, 248, 0.14);
+      --crit: #ef4444;
+      --crit-bg: rgba(239, 68, 68, 0.14);
+      --crit-border: rgba(239, 68, 68, 0.35);
+      --high: #f97316;
+      --high-bg: rgba(249, 115, 22, 0.14);
+      --high-border: rgba(249, 115, 22, 0.35);
+      --med: #eab308;
+      --med-bg: rgba(234, 179, 8, 0.14);
+      --med-border: rgba(234, 179, 8, 0.35);
+      --low: #3b82f6;
+      --low-bg: rgba(59, 130, 246, 0.14);
+      --low-border: rgba(59, 130, 246, 0.35);
+      --info: #64748b;
+      --info-bg: rgba(100, 116, 139, 0.14);
+      --info-border: rgba(100, 116, 139, 0.35);
+      --ok: #10b981;
+      --ok-bg: rgba(16, 185, 129, 0.14);
+      --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.35);
+      --shadow-md: 0 8px 24px rgba(0, 0, 0, 0.45);
+      --radius: 10px;
+      --radius-sm: 6px;
+      --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, sans-serif;
+      --font-mono: 'JetBrains Mono', 'Fira Code', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    }
+
+    html[data-theme="light"] {
+      --bg-app: #f8fafc;
+      --bg-surface: #ffffff;
+      --bg-surface-2: #f1f5f9;
+      --bg-surface-hover: #e2e8f0;
+      --bg-code: #f1f5f9;
+      --border: #e2e8f0;
+      --border-strong: #cbd5e1;
+      --text-primary: #0f172a;
+      --text-secondary: #475569;
+      --text-muted: #64748b;
+      --accent: #0284c7;
+      --accent-hover: #0369a1;
+      --accent-glow: rgba(2, 132, 199, 0.1);
+      --crit: #dc2626;
+      --crit-bg: rgba(220, 38, 38, 0.08);
+      --crit-border: rgba(220, 38, 38, 0.28);
+      --high: #ea580c;
+      --high-bg: rgba(234, 88, 12, 0.08);
+      --high-border: rgba(234, 88, 12, 0.28);
+      --med: #ca8a04;
+      --med-bg: rgba(202, 138, 4, 0.1);
+      --med-border: rgba(202, 138, 4, 0.3);
+      --low: #2563eb;
+      --low-bg: rgba(37, 99, 235, 0.08);
+      --low-border: rgba(37, 99, 235, 0.28);
+      --info: #475569;
+      --info-bg: rgba(71, 85, 105, 0.08);
+      --info-border: rgba(71, 85, 105, 0.25);
+      --ok: #059669;
+      --ok-bg: rgba(5, 150, 105, 0.1);
+      --shadow-sm: 0 1px 2px rgba(15, 23, 42, 0.06);
+      --shadow-md: 0 8px 24px rgba(15, 23, 42, 0.08);
+    }
+
+    *, *::before, *::after { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      background: var(--bg-app);
+      color: var(--text-primary);
+      font-family: var(--font-sans);
+      font-size: 14px;
+      line-height: 1.5;
+      -webkit-font-smoothing: antialiased;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+
+    /* Top Header */
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 30;
+      background: var(--bg-surface);
+      border-bottom: 1px solid var(--border);
+      padding: 12px 24px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      box-shadow: var(--shadow-sm);
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      text-decoration: none;
+      color: var(--text-primary);
+    }
+
+    .brand-icon {
+      width: 34px;
+      height: 34px;
+      border-radius: 8px;
+      background: linear-gradient(135deg, #0ea5e9 0%, #2563eb 100%);
+      display: grid;
+      place-items: center;
+      color: #fff;
+      font-weight: 700;
+      box-shadow: 0 2px 10px rgba(14, 165, 233, 0.35);
+      flex-shrink: 0;
+    }
+
+    .brand-text {
+      display: flex;
+      flex-direction: column;
+    }
+
+    .brand-title {
+      font-size: 16px;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .brand-badge {
+      font-size: 10px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      padding: 2px 6px;
+      border-radius: 999px;
+      background: var(--accent-glow);
+      color: var(--accent);
+      border: 1px solid rgba(56, 189, 248, 0.25);
+    }
+
+    .brand-sub {
+      font-size: 11px;
+      color: var(--text-muted);
+    }
+
+    .topbar-actions {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    /* Buttons */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 7px;
+      padding: 8px 14px;
+      border-radius: var(--radius-sm);
+      font-family: inherit;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      border: 1px solid transparent;
+      transition: all 0.15s ease;
+      white-space: nowrap;
+      text-decoration: none;
+    }
+
+    .btn:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+      pointer-events: none;
+    }
+
+    .btn-primary {
+      background: var(--accent);
+      color: #090d16;
+    }
+    html[data-theme="light"] .btn-primary {
+      color: #ffffff;
+    }
+    .btn-primary:hover:not(:disabled) {
+      background: var(--accent-hover);
+      transform: translateY(-1px);
+    }
+
+    .btn-secondary {
+      background: var(--bg-surface-2);
+      color: var(--text-primary);
+      border-color: var(--border-strong);
+    }
+    .btn-secondary:hover:not(:disabled) {
+      background: var(--bg-surface-hover);
+    }
+
+    .btn-demo {
+      background: rgba(16, 185, 129, 0.12);
+      color: var(--ok);
+      border-color: rgba(16, 185, 129, 0.35);
+    }
+    .btn-demo:hover:not(:disabled) {
+      background: rgba(16, 185, 129, 0.22);
+    }
+
+    .btn-icon {
+      padding: 8px 10px;
+      background: var(--bg-surface-2);
+      color: var(--text-secondary);
+      border-color: var(--border);
+    }
+    .btn-icon:hover {
+      color: var(--text-primary);
+      background: var(--bg-surface-hover);
+    }
+
+    /* Main Layout */
+    .workspace {
+      flex: 1;
+      display: grid;
+      grid-template-columns: 300px minmax(0, 1fr);
+      gap: 0;
+      max-width: 1600px;
+      width: 100%;
+      margin: 0 auto;
+    }
+
+    @media (max-width: 1024px) {
+      .workspace {
+        grid-template-columns: 1fr;
+      }
+      .sidebar {
+        border-right: none !important;
+        border-bottom: 1px solid var(--border);
+        max-height: 280px;
+      }
+    }
+
+    /* Sidebar: Scan History */
+    .sidebar {
+      background: var(--bg-surface);
+      border-right: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      min-height: calc(100vh - 110px);
+    }
+
+    .sidebar-header {
+      padding: 16px 18px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .sidebar-title {
+      font-size: 12px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--text-secondary);
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .history-list {
+      flex: 1;
+      overflow-y: auto;
+      padding: 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .history-item {
+      width: 100%;
+      text-align: left;
+      background: transparent;
+      border: 1px solid transparent;
+      border-radius: var(--radius-sm);
+      padding: 10px 12px;
+      cursor: pointer;
+      color: var(--text-primary);
+      font-family: inherit;
+      transition: all 0.12s ease;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .history-item:hover {
+      background: var(--bg-surface-2);
+      border-color: var(--border);
+    }
+
+    .history-item.active {
+      background: var(--accent-glow);
+      border-color: rgba(56, 189, 248, 0.4);
+    }
+
+    .history-item-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .history-url {
+      font-family: var(--font-mono);
+      font-size: 12px;
+      font-weight: 600;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .score-pill {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 700;
+      padding: 2px 7px;
+      border-radius: 999px;
+      flex-shrink: 0;
+    }
+
+    .score-high { background: var(--ok-bg); color: var(--ok); }
+    .score-mid { background: var(--med-bg); color: var(--med); }
+    .score-low { background: var(--crit-bg); color: var(--crit); }
+
+    .history-item-meta {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 11px;
+      color: var(--text-muted);
+    }
+
+    .mini-counts {
+      display: flex;
+      gap: 6px;
+      font-family: var(--font-mono);
+      font-size: 10px;
+      font-weight: 600;
+    }
+
+    .mini-c { color: var(--crit); }
+    .mini-h { color: var(--high); }
+    .mini-m { color: var(--med); }
+    .mini-l { color: var(--low); }
+
+    /* Main Content */
+    .main-content {
+      padding: 24px;
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+      min-width: 0;
+    }
+
+    /* Scan Bar Card */
+    .scan-bar-card {
+      background: var(--bg-surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 16px 18px;
+      box-shadow: var(--shadow-sm);
+    }
+
+    .scan-form {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+      align-items: center;
+    }
+
+    .input-wrap {
+      flex: 1;
+      min-width: 260px;
+      position: relative;
+      display: flex;
+      align-items: center;
+    }
+
+    .input-icon {
+      position: absolute;
+      left: 12px;
+      color: var(--text-muted);
+      pointer-events: none;
+      display: flex;
+    }
+
+    .url-input {
+      width: 100%;
+      padding: 10px 14px 10px 38px;
+      background: var(--bg-app);
+      border: 1px solid var(--border-strong);
+      border-radius: var(--radius-sm);
+      color: var(--text-primary);
+      font-family: var(--font-mono);
+      font-size: 13px;
+      outline: none;
+      transition: border-color 0.15s, box-shadow 0.15s;
+    }
+
+    .url-input:focus {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px var(--accent-glow);
+    }
+
+    .scan-status-banner {
+      margin-top: 12px;
+      padding: 10px 14px;
+      border-radius: var(--radius-sm);
+      font-size: 13px;
+      display: none;
+      align-items: center;
+      gap: 10px;
+    }
+    .scan-status-banner.visible { display: flex; }
+    .scan-status-banner.loading {
+      background: var(--accent-glow);
+      border: 1px solid rgba(56, 189, 248, 0.3);
+      color: var(--accent);
+    }
+    .scan-status-banner.error {
+      background: var(--crit-bg);
+      border: 1px solid var(--crit-border);
+      color: var(--crit);
+    }
+
+    .spinner {
+      width: 15px;
+      height: 15px;
+      border: 2px solid currentColor;
+      border-top-color: transparent;
+      border-radius: 50%;
+      animation: spin 0.7s linear infinite;
+      flex-shrink: 0;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    /* Empty State */
+    .empty-state {
+      background: var(--bg-surface);
+      border: 1px dashed var(--border-strong);
+      border-radius: var(--radius);
+      padding: 56px 24px;
+      text-align: center;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 14px;
+    }
+
+    .empty-icon {
+      width: 52px;
+      height: 52px;
+      border-radius: 14px;
+      background: var(--accent-glow);
+      color: var(--accent);
+      display: grid;
+      place-items: center;
+      border: 1px solid rgba(56, 189, 248, 0.25);
+    }
+
+    .empty-state h2 {
+      margin: 0;
+      font-size: 18px;
+      font-weight: 700;
+    }
+
+    .empty-state p {
+      margin: 0;
+      max-width: 480px;
+      color: var(--text-secondary);
+      font-size: 13px;
+    }
+
+    /* Report Header */
+    .report-header {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 16px;
+      flex-wrap: wrap;
+    }
+
+    .report-meta h1 {
+      margin: 0 0 4px 0;
+      font-size: 18px;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .target-code {
+      font-family: var(--font-mono);
+      font-size: 14px;
+      color: var(--accent);
+      background: var(--accent-glow);
+      padding: 3px 9px;
+      border-radius: var(--radius-sm);
+      border: 1px solid rgba(56, 189, 248, 0.25);
+      word-break: break-all;
+    }
+
+    .report-sub {
+      font-size: 12px;
+      color: var(--text-muted);
+      display: flex;
+      gap: 14px;
+      flex-wrap: wrap;
+    }
+
+    .export-actions {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    /* KPI Grid */
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: 1.4fr repeat(4, 1fr);
+      gap: 14px;
+    }
+
+    @media (max-width: 1100px) {
+      .kpi-grid { grid-template-columns: repeat(3, 1fr); }
+    }
+    @media (max-width: 640px) {
+      .kpi-grid { grid-template-columns: repeat(2, 1fr); }
+    }
+
+    .kpi-card {
+      background: var(--bg-surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 16px 18px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 8px;
+      box-shadow: var(--shadow-sm);
+      position: relative;
+      overflow: hidden;
+      cursor: pointer;
+      transition: border-color 0.15s, transform 0.15s;
+    }
+
+    .kpi-card:hover {
+      border-color: var(--border-strong);
+      transform: translateY(-1px);
+    }
+
+    .kpi-card.active-sev {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 2px var(--accent-glow);
+    }
+
+    .kpi-card.score-card {
+      cursor: default;
+      flex-direction: row;
+      align-items: center;
+      gap: 16px;
+    }
+    .kpi-card.score-card:hover { transform: none; border-color: var(--border); }
+
+    .kpi-label {
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--text-secondary);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .kpi-value {
+      font-family: var(--font-mono);
+      font-size: 28px;
+      font-weight: 700;
+      line-height: 1.1;
+    }
+
+    .kpi-card.crit { border-top: 3px solid var(--crit); }
+    .kpi-card.crit .kpi-value { color: var(--crit); }
+    .kpi-card.high { border-top: 3px solid var(--high); }
+    .kpi-card.high .kpi-value { color: var(--high); }
+    .kpi-card.med { border-top: 3px solid var(--med); }
+    .kpi-card.med .kpi-value { color: var(--med); }
+    .kpi-card.low { border-top: 3px solid var(--low); }
+    .kpi-card.low .kpi-value { color: var(--low); }
+
+    .score-ring-wrap {
+      position: relative;
+      width: 68px;
+      height: 68px;
+      flex-shrink: 0;
+    }
+
+    .score-ring-wrap svg {
+      transform: rotate(-90deg);
+      width: 68px;
+      height: 68px;
+    }
+
+    .score-ring-text {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      font-family: var(--font-mono);
+      font-weight: 700;
+      font-size: 18px;
+      line-height: 1;
+    }
+    .score-ring-text span {
+      font-size: 9px;
+      color: var(--text-muted);
+      font-weight: 600;
+      margin-top: 2px;
+    }
+
+    .score-info {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .score-posture {
+      font-size: 15px;
+      font-weight: 700;
+    }
+
+    .score-scanners {
+      font-size: 11px;
+      color: var(--text-muted);
+    }
+
+    /* Filter Bar */
+    .findings-panel {
+      background: var(--bg-surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow-sm);
+      overflow: hidden;
+    }
+
+    .filter-bar {
+      padding: 14px 18px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .filter-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .filter-heading {
+      font-size: 14px;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .count-badge {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: var(--bg-surface-2);
+      color: var(--text-secondary);
+      border: 1px solid var(--border);
+    }
+
+    .search-input {
+      padding: 7px 12px;
+      background: var(--bg-app);
+      border: 1px solid var(--border-strong);
+      border-radius: var(--radius-sm);
+      color: var(--text-primary);
+      font-family: inherit;
+      font-size: 12px;
+      width: 240px;
+      outline: none;
+    }
+    .search-input:focus { border-color: var(--accent); }
+
+    .owasp-pills {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .pill {
+      padding: 5px 11px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 600;
+      background: var(--bg-surface-2);
+      color: var(--text-secondary);
+      border: 1px solid var(--border);
+      cursor: pointer;
+      transition: all 0.12s;
+      font-family: inherit;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .pill:hover {
+      background: var(--bg-surface-hover);
+      color: var(--text-primary);
+    }
+
+    .pill.active {
+      background: var(--accent-glow);
+      color: var(--accent);
+      border-color: rgba(56, 189, 248, 0.45);
+    }
+
+    /* Findings Table */
+    .table-wrap {
+      overflow-x: auto;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      text-align: left;
+    }
+
+    th {
+      padding: 10px 16px;
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--text-muted);
+      background: var(--bg-surface-2);
+      border-bottom: 1px solid var(--border);
+    }
+
+    tr.finding-row {
+      border-bottom: 1px solid var(--border);
+      cursor: pointer;
+      transition: background 0.1s;
+    }
+
+    tr.finding-row:hover {
+      background: var(--bg-surface-hover);
+    }
+
+    tr.finding-row td {
+      padding: 12px 16px;
+      vertical-align: middle;
+    }
+
+    .sev-badge {
+      display: inline-flex;
+      align-items: center;
+      padding: 3px 8px;
+      border-radius: 4px;
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+
+    .sev-critical { background: var(--crit-bg); color: var(--crit); border: 1px solid var(--crit-border); }
+    .sev-high { background: var(--high-bg); color: var(--high); border: 1px solid var(--high-border); }
+    .sev-medium { background: var(--med-bg); color: var(--med); border: 1px solid var(--med-border); }
+    .sev-low { background: var(--low-bg); color: var(--low); border: 1px solid var(--low-border); }
+    .sev-info { background: var(--info-bg); color: var(--info); border: 1px solid var(--info-border); }
+
+    .rule-id {
+      font-family: var(--font-mono);
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--text-secondary);
+      white-space: nowrap;
+    }
+
+    .finding-title {
+      font-weight: 600;
+      color: var(--text-primary);
+      margin-bottom: 2px;
+    }
+
+    .finding-url {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--text-muted);
+      word-break: break-all;
+    }
+
+    .owasp-tag {
+      font-size: 11px;
+      color: var(--text-secondary);
+      background: var(--bg-surface-2);
+      border: 1px solid var(--border);
+      padding: 3px 8px;
+      border-radius: var(--radius-sm);
+      white-space: nowrap;
+      display: inline-block;
+    }
+
+    .chevron {
+      color: var(--text-muted);
+      transition: transform 0.15s;
+      display: inline-flex;
+    }
+    tr.finding-row.expanded .chevron {
+      transform: rotate(90deg);
+      color: var(--accent);
+    }
+
+    /* Expandable Detail Panel */
+    tr.detail-row {
+      display: none;
+      background: var(--bg-app);
+      border-bottom: 1px solid var(--border);
+    }
+    tr.detail-row.open {
+      display: table-row;
+    }
+    tr.detail-row td {
+      padding: 0;
+    }
+
+    .detail-panel {
+      padding: 18px 20px;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 16px;
+      border-left: 3px solid var(--accent);
+    }
+
+    @media (max-width: 768px) {
+      .detail-panel { grid-template-columns: 1fr; }
+    }
+
+    .detail-block {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .detail-block.full {
+      grid-column: 1 / -1;
+    }
+
+    .detail-label {
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--text-muted);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .detail-text {
+      font-size: 13px;
+      color: var(--text-primary);
+      margin: 0;
+      line-height: 1.55;
+    }
+
+    .evidence-box {
+      background: var(--bg-code);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 10px 12px;
+      font-family: var(--font-mono);
+      font-size: 12px;
+      color: var(--text-primary);
+      white-space: pre-wrap;
+      word-break: break-all;
+      margin: 0;
+    }
+
+    .remediation-box {
+      background: var(--ok-bg);
+      border: 1px solid rgba(16, 185, 129, 0.25);
+      border-radius: var(--radius-sm);
+      padding: 10px 12px;
+      font-size: 13px;
+      color: var(--text-primary);
+      line-height: 1.5;
+    }
+
+    .copy-btn {
+      background: transparent;
+      border: 1px solid var(--border);
+      color: var(--text-secondary);
+      border-radius: 4px;
+      padding: 2px 7px;
+      font-size: 10px;
+      font-family: inherit;
+      cursor: pointer;
+    }
+    .copy-btn:hover { color: var(--text-primary); border-color: var(--border-strong); }
+
+    /* Footer */
+    .footer {
+      border-top: 1px solid var(--border);
+      background: var(--bg-surface);
+      padding: 12px 24px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 10px;
+      font-size: 12px;
+      color: var(--text-muted);
+    }
+
+    .footer a {
+      color: var(--accent);
+      text-decoration: none;
+      font-weight: 600;
+    }
+    .footer a:hover { text-decoration: underline; }
+  </style>
+</head>
+<body>
+
+  <!-- Top Navigation -->
+  <header class="topbar">
+    <a href="/" class="brand">
+      <div class="brand-icon" aria-hidden="true">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
+          <path d="m9 12 2 2 4-4"/>
+        </svg>
+      </div>
+      <div class="brand-text">
+        <div class="brand-title">
+          secprobe
+          <span class="brand-badge">AppSec DAST</span>
+        </div>
+        <div class="brand-sub">Automated Web Security &amp; OWASP Top-10 Scanner</div>
+      </div>
+    </a>
+
+    <div class="topbar-actions">
+      <button id="btn-export-sarif" class="btn btn-secondary" disabled title="Download SARIF 2.1.0 report for GitHub Security / CI">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/>
+        </svg>
+        Export SARIF 2.1.0
+      </button>
+      <button id="btn-export-html" class="btn btn-secondary" disabled title="Open standalone HTML executive report">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/>
+        </svg>
+        Export HTML Report
+      </button>
+      <button id="theme-toggle" class="btn btn-icon" title="Toggle dark/light theme" aria-label="Toggle theme">
+        <svg id="theme-icon-sun" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display:none;">
+          <circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/>
+        </svg>
+        <svg id="theme-icon-moon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/>
+        </svg>
+      </button>
+    </div>
+  </header>
+
+  <!-- Main Workspace -->
+  <div class="workspace">
+    <!-- Left Sidebar: Scan History -->
+    <aside class="sidebar">
+      <div class="sidebar-header">
+        <span class="sidebar-title">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+          Scan History
+        </span>
+        <button id="btn-refresh-history" class="btn btn-icon" style="padding:4px 8px;font-size:11px;" title="Refresh scan history">Refresh</button>
+      </div>
+      <div id="history-list" class="history-list">
+        <div style="padding:18px;text-align:center;color:var(--text-muted);font-size:12px;">Loading scans...</div>
+      </div>
+    </aside>
+
+    <!-- Right Main Panel -->
+    <main class="main-content">
+      <!-- Target Input Bar -->
+      <section class="scan-bar-card">
+        <form id="scan-form" class="scan-form">
+          <div class="input-wrap">
+            <span class="input-icon">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg>
+            </span>
+            <input
+              id="target-url"
+              class="url-input"
+              type="url"
+              placeholder="https://example.com or http://127.0.0.1:8770/demo-target"
+              required
+              aria-label="Target URL"
+            />
+          </div>
+          <button id="btn-run-scan" type="submit" class="btn btn-primary">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polygon points="5 3 19 12 5 21 5 3"/></svg>
+            Run Live Scan
+          </button>
+          <button id="btn-demo-scan" type="button" class="btn btn-demo">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+            Scan Built-in Demo Target
+          </button>
+        </form>
+        <div id="scan-status" class="scan-status-banner" role="status"></div>
+      </section>
+
+      <!-- Empty State -->
+      <section id="empty-state" class="empty-state">
+        <div class="empty-icon">
+          <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="m9 12 2 2 4-4"/></svg>
+        </div>
+        <h2>Ready to Probe Target Applications</h2>
+        <p>
+          Enter an authorized target URL above or launch a 1-click live scan against the built-in intentionally vulnerable <code>/demo-target</code> sandbox to inspect OWASP Top-10 findings, evidence, and SARIF 2.1.0 exports.
+        </p>
+        <button id="btn-empty-demo" type="button" class="btn btn-demo">
+          Scan Built-in Demo Target
+        </button>
+      </section>
+
+      <!-- Report Dashboard (hidden until scan loaded) -->
+      <div id="report-view" style="display:none; flex-direction:column; gap:20px;">
+        <!-- Report Meta -->
+        <div class="report-header">
+          <div class="report-meta">
+            <h1>
+              Scan Report
+              <span id="report-target" class="target-code"></span>
+            </h1>
+            <div class="report-sub">
+              <span>Scan ID: <strong id="report-id" style="font-family:var(--font-mono);"></strong></span>
+              <span>Completed: <strong id="report-time"></strong></span>
+              <span>Duration: <strong id="report-duration"></strong></span>
+            </div>
+          </div>
+        </div>
+
+        <!-- KPI Cards -->
+        <section class="kpi-grid">
+          <div class="kpi-card score-card">
+            <div class="score-ring-wrap">
+              <svg viewBox="0 0 68 68">
+                <circle cx="34" cy="34" r="28" fill="none" stroke="var(--border-strong)" stroke-width="6" />
+                <circle id="score-ring-arc" cx="34" cy="34" r="28" fill="none" stroke="var(--ok)" stroke-width="6" stroke-linecap="round" stroke-dasharray="175.93" stroke-dashoffset="175.93" />
+              </svg>
+              <div class="score-ring-text">
+                <span id="kpi-score" style="font-size:18px;color:var(--text-primary);margin:0;">0</span>
+                <span>/ 100</span>
+              </div>
+            </div>
+            <div class="score-info">
+              <div class="kpi-label">Security Score</div>
+              <div id="score-posture" class="score-posture">—</div>
+              <div id="score-scanners" class="score-scanners"></div>
+            </div>
+          </div>
+
+          <div class="kpi-card crit" data-sev-filter="critical" title="Filter Critical findings">
+            <div class="kpi-label">Critical</div>
+            <div id="kpi-critical" class="kpi-value">0</div>
+          </div>
+
+          <div class="kpi-card high" data-sev-filter="high" title="Filter High findings">
+            <div class="kpi-label">High</div>
+            <div id="kpi-high" class="kpi-value">0</div>
+          </div>
+
+          <div class="kpi-card med" data-sev-filter="medium" title="Filter Medium findings">
+            <div class="kpi-label">Medium</div>
+            <div id="kpi-medium" class="kpi-value">0</div>
+          </div>
+
+          <div class="kpi-card low" data-sev-filter="low" title="Filter Low findings">
+            <div class="kpi-label">Low <span id="kpi-info-sub" style="font-weight:500;color:var(--text-muted);"></span></div>
+            <div id="kpi-low" class="kpi-value">0</div>
+          </div>
+        </section>
+
+        <!-- Findings Table + OWASP Filters -->
+        <section class="findings-panel">
+          <div class="filter-bar">
+            <div class="filter-top">
+              <div class="filter-heading">
+                Findings
+                <span id="findings-count-badge" class="count-badge">0</span>
+              </div>
+              <input id="findings-search" class="search-input" type="search" placeholder="Search rule, title, URL, evidence..." aria-label="Search findings" />
+            </div>
+            <div id="owasp-pills" class="owasp-pills"></div>
+          </div>
+
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th style="width:105px;">Severity</th>
+                  <th style="width:125px;">Rule ID</th>
+                  <th>Finding &amp; Endpoint</th>
+                  <th style="width:240px;">OWASP Top-10</th>
+                  <th style="width:40px;"></th>
+                </tr>
+              </thead>
+              <tbody id="findings-tbody"></tbody>
+            </table>
+          </div>
+        </section>
+      </div>
+    </main>
+  </div>
+
+  <!-- Footer -->
+  <footer class="footer">
+    <span>Authorized security testing only. Non-destructive HTTP/OWASP probe engine.</span>
+    <span>
+      Built by <strong>Aman Kumar</strong> (<code>@aman179102</code>) &middot;
+      <a href="https://aman179102.netlify.app/" target="_blank" rel="noopener noreferrer">aman179102.netlify.app</a>
+    </span>
+  </footer>
+
+  <script>
+    (function () {
+      const state = {
+        currentScan: null,
+        scans: [],
+        activeOwasp: 'ALL',
+        activeSev: 'ALL',
+        searchQuery: '',
+        expandedRows: new Set()
+      };
+
+      // DOM elements
+      const themeToggle = document.getElementById('theme-toggle');
+      const iconSun = document.getElementById('theme-icon-sun');
+      const iconMoon = document.getElementById('theme-icon-moon');
+      const scanForm = document.getElementById('scan-form');
+      const targetInput = document.getElementById('target-url');
+      const btnRunScan = document.getElementById('btn-run-scan');
+      const btnDemoScan = document.getElementById('btn-demo-scan');
+      const btnEmptyDemo = document.getElementById('btn-empty-demo');
+      const btnExportSarif = document.getElementById('btn-export-sarif');
+      const btnExportHtml = document.getElementById('btn-export-html');
+      const btnRefreshHistory = document.getElementById('btn-refresh-history');
+      const scanStatus = document.getElementById('scan-status');
+      const historyList = document.getElementById('history-list');
+      const emptyState = document.getElementById('empty-state');
+      const reportView = document.getElementById('report-view');
+      const findingsSearch = document.getElementById('findings-search');
+      const owaspPills = document.getElementById('owasp-pills');
+      const findingsTbody = document.getElementById('findings-tbody');
+
+      // Theme management
+      function applyTheme(theme) {
+        document.documentElement.setAttribute('data-theme', theme);
+        localStorage.setItem('secprobe-theme', theme);
+        if (theme === 'light') {
+          iconSun.style.display = 'block';
+          iconMoon.style.display = 'none';
+        } else {
+          iconSun.style.display = 'none';
+          iconMoon.style.display = 'block';
+        }
+      }
+
+      const savedTheme = localStorage.getItem('secprobe-theme') || 'dark';
+      applyTheme(savedTheme);
+      themeToggle.addEventListener('click', () => {
+        const current = document.documentElement.getAttribute('data-theme');
+        applyTheme(current === 'dark' ? 'light' : 'dark');
+      });
+
+      // Helpers
+      function escapeHtml(str) {
+        if (str === null || str === undefined) return '';
+        return String(str)
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;')
+          .replace(/'/g, '&#39;');
+      }
+
+      function setBanner(type, message) {
+        if (!type) {
+          scanStatus.className = 'scan-status-banner';
+          scanStatus.innerHTML = '';
+          return;
+        }
+        scanStatus.className = 'scan-status-banner visible ' + type;
+        if (type === 'loading') {
+          scanStatus.innerHTML = '<div class="spinner"></div><span>' + escapeHtml(message) + '</span>';
+        } else {
+          scanStatus.innerHTML = '<span>' + escapeHtml(message) + '</span>';
+        }
+      }
+
+      function formatTime(iso) {
+        if (!iso) return '—';
+        try {
+          const d = new Date(iso);
+          return d.toLocaleString(undefined, {
+            month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit', second: '2-digit'
+          });
+        } catch (_) {
+          return iso;
+        }
+      }
+
+      function scoreClass(score) {
+        if (score >= 80) return 'score-high';
+        if (score >= 50) return 'score-mid';
+        return 'score-low';
+      }
+
+      function postureLabel(score) {
+        if (score >= 90) return { text: 'Strong Posture', color: 'var(--ok)' };
+        if (score >= 70) return { text: 'Moderate Risk', color: 'var(--med)' };
+        if (score >= 40) return { text: 'Elevated Risk', color: 'var(--high)' };
+        return { text: 'Critical Risk', color: 'var(--crit)' };
+      }
+
+      // API Calls
+      async function fetchHistory(autoSelectLatest = false) {
+        try {
+          const res = await fetch('/api/scans?limit=50');
+          if (!res.ok) throw new Error('HTTP ' + res.status);
+          const data = await res.json();
+          state.scans = data.scans || [];
+          renderHistory();
+          if (autoSelectLatest && !state.currentScan && state.scans.length > 0) {
+            await loadScan(state.scans[0].scan_id);
+          }
+        } catch (err) {
+          historyList.innerHTML = '<div style="padding:16px;color:var(--crit);font-size:12px;">Failed to load history: ' + escapeHtml(err.message) + '</div>';
+        }
+      }
+
+      async function loadScan(scanId) {
+        try {
+          setBanner('loading', 'Loading scan ' + scanId + '...');
+          const res = await fetch('/api/scans/' + encodeURIComponent(scanId));
+          if (!res.ok) throw new Error('Scan not found (HTTP ' + res.status + ')');
+          const report = await res.json();
+          state.currentScan = report;
+          state.activeOwasp = 'ALL';
+          state.activeSev = 'ALL';
+          state.searchQuery = '';
+          findingsSearch.value = '';
+          state.expandedRows.clear();
+          setBanner(null);
+          renderReport();
+          renderHistory();
+        } catch (err) {
+          setBanner('error', 'Error loading scan: ' + err.message);
+        }
+      }
+
+      async function runScan(url) {
+        if (!url) return;
+        btnRunScan.disabled = true;
+        btnDemoScan.disabled = true;
+        setBanner('loading', 'Probing ' + url + ' across headers, CORS, cookies/CSRF, injection & access control...');
+
+        try {
+          const res = await fetch('/api/scan', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ url: url.trim() })
+          });
+          if (!res.ok) {
+            let errDetail = 'HTTP ' + res.status;
+            try {
+              const errJson = await res.json();
+              errDetail = errJson.detail || JSON.stringify(errJson);
+            } catch (_) {}
+            throw new Error(errDetail);
+          }
+          const report = await res.json();
+          state.currentScan = report;
+          state.activeOwasp = 'ALL';
+          state.activeSev = 'ALL';
+          state.searchQuery = '';
+          findingsSearch.value = '';
+          state.expandedRows.clear();
+          setBanner(null);
+          renderReport();
+          await fetchHistory(false);
+        } catch (err) {
+          setBanner('error', 'Scan failed: ' + err.message);
+        } finally {
+          btnRunScan.disabled = false;
+          btnDemoScan.disabled = false;
+        }
+      }
+
+      // Renderers
+      function renderHistory() {
+        if (!state.scans.length) {
+          historyList.innerHTML = '<div style="padding:20px;text-align:center;color:var(--text-muted);font-size:12px;">No scans recorded yet.<br/>Run a scan to begin.</div>';
+          return;
+        }
+
+        historyList.innerHTML = state.scans.map(s => {
+          const active = state.currentScan && state.currentScan.scan_id === s.scan_id ? 'active' : '';
+          const c = s.counts || {};
+          return `
+            <button type="button" class="history-item ${active}" data-scan-id="${escapeHtml(s.scan_id)}">
+              <div class="history-item-top">
+                <span class="history-url" title="${escapeHtml(s.target_url)}">${escapeHtml(s.target_url)}</span>
+                <span class="score-pill ${scoreClass(s.score)}">${s.score}/100</span>
+              </div>
+              <div class="history-item-meta">
+                <span>${escapeHtml(formatTime(s.started_at))}</span>
+                <span class="mini-counts">
+                  <span class="mini-c" title="Critical">${c.critical || 0}C</span>
+                  <span class="mini-h" title="High">${c.high || 0}H</span>
+                  <span class="mini-m" title="Medium">${c.medium || 0}M</span>
+                  <span class="mini-l" title="Low">${c.low || 0}L</span>
+                </span>
+              </div>
+            </button>
+          `;
+        }).join('');
+
+        historyList.querySelectorAll('.history-item').forEach(btn => {
+          btn.addEventListener('click', () => loadScan(btn.getAttribute('data-scan-id')));
+        });
+      }
+
+      function renderReport() {
+        const r = state.currentScan;
+        if (!r) {
+          emptyState.style.display = 'flex';
+          reportView.style.display = 'none';
+          btnExportSarif.disabled = true;
+          btnExportHtml.disabled = true;
+          return;
+        }
+
+        emptyState.style.display = 'none';
+        reportView.style.display = 'flex';
+        btnExportSarif.disabled = false;
+        btnExportHtml.disabled = false;
+
+        document.getElementById('report-target').textContent = r.target_url;
+        document.getElementById('report-id').textContent = r.scan_id;
+        document.getElementById('report-time').textContent = formatTime(r.completed_at || r.started_at);
+        document.getElementById('report-duration').textContent = (r.duration_ms ?? 0) + ' ms';
+
+        // Score Ring
+        const score = Math.max(0, Math.min(100, r.score ?? 0));
+        const circumference = 2 * Math.PI * 28; // 175.93
+        const offset = circumference - (score / 100) * circumference;
+        const arc = document.getElementById('score-ring-arc');
+        const posture = postureLabel(score);
+        arc.style.strokeDashoffset = offset.toFixed(2);
+        arc.style.stroke = posture.color;
+        document.getElementById('kpi-score').textContent = score;
+        const postureEl = document.getElementById('score-posture');
+        postureEl.textContent = posture.text;
+        postureEl.style.color = posture.color;
+        document.getElementById('score-scanners').textContent = (r.scanners_run || []).length + ' scanners executed';
+
+        // Severity KPIs
+        const counts = r.counts || {};
+        document.getElementById('kpi-critical').textContent = counts.critical || 0;
+        document.getElementById('kpi-high').textContent = counts.high || 0;
+        document.getElementById('kpi-medium').textContent = counts.medium || 0;
+        document.getElementById('kpi-low').textContent = counts.low || 0;
+        document.getElementById('kpi-info-sub').textContent = counts.info ? `(+${counts.info} info)` : '';
+
+        document.querySelectorAll('.kpi-card[data-sev-filter]').forEach(card => {
+          const sev = card.getAttribute('data-sev-filter');
+          card.classList.toggle('active-sev', state.activeSev === sev);
+        });
+
+        renderOwaspPills();
+        renderFindingsTable();
+      }
+
+      function renderOwaspPills() {
+        const findings = (state.currentScan && state.currentScan.findings) || [];
+        const catCounts = {};
+        findings.forEach(f => {
+          const cat = f.owasp_category || 'Uncategorized';
+          catCounts[cat] = (catCounts[cat] || 0) + 1;
+        });
+
+        const cats = Object.keys(catCounts).sort();
+        let html = `<button type="button" class="pill ${state.activeOwasp === 'ALL' ? 'active' : ''}" data-owasp="ALL">All Categories <span>(${findings.length})</span></button>`;
+        cats.forEach(cat => {
+          const active = state.activeOwasp === cat ? 'active' : '';
+          html += `<button type="button" class="pill ${active}" data-owasp="${escapeHtml(cat)}">${escapeHtml(cat)} <span>(${catCounts[cat]})</span></button>`;
+        });
+        owaspPills.innerHTML = html;
+
+        owaspPills.querySelectorAll('.pill').forEach(pill => {
+          pill.addEventListener('click', () => {
+            state.activeOwasp = pill.getAttribute('data-owasp');
+            renderOwaspPills();
+            renderFindingsTable();
+          });
+        });
+      }
+
+      function renderFindingsTable() {
+        const findings = (state.currentScan && state.currentScan.findings) || [];
+        const q = state.searchQuery.trim().toLowerCase();
+
+        const filtered = findings.filter(f => {
+          if (state.activeOwasp !== 'ALL' && (f.owasp_category || 'Uncategorized') !== state.activeOwasp) return false;
+          if (state.activeSev !== 'ALL' && (f.severity || '').toLowerCase() !== state.activeSev) return false;
+          if (q) {
+            const hay = [f.rule_id, f.title, f.description, f.evidence, f.remediation, f.url, f.owasp_category]
+              .join(' ').toLowerCase();
+            if (!hay.includes(q)) return false;
+          }
+          return true;
+        });
+
+        document.getElementById('findings-count-badge').textContent = filtered.length + ' / ' + findings.length;
+
+        if (!filtered.length) {
+          findingsTbody.innerHTML = `
+            <tr>
+              <td colspan="5" style="padding:36px;text-align:center;color:var(--text-muted);">
+                No findings match the current filter criteria.
+              </td>
+            </tr>`;
+          return;
+        }
+
+        findingsTbody.innerHTML = filtered.map((f, idx) => {
+          const rowKey = `${f.rule_id}-${idx}`;
+          const isOpen = state.expandedRows.has(rowKey);
+          const sev = (f.severity || 'info').toLowerCase();
+          return `
+            <tr class="finding-row ${isOpen ? 'expanded' : ''}" data-row-key="${escapeHtml(rowKey)}">
+              <td><span class="sev-badge sev-${escapeHtml(sev)}">${escapeHtml(sev)}</span></td>
+              <td><span class="rule-id">${escapeHtml(f.rule_id)}</span></td>
+              <td>
+                <div class="finding-title">${escapeHtml(f.title)}</div>
+                <div class="finding-url">${escapeHtml(f.url)}</div>
+              </td>
+              <td><span class="owasp-tag">${escapeHtml(f.owasp_category)}</span></td>
+              <td style="text-align:right;">
+                <span class="chevron">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="9 18 15 12 9 6"/></svg>
+                </span>
+              </td>
+            </tr>
+            <tr class="detail-row ${isOpen ? 'open' : ''}" data-detail-key="${escapeHtml(rowKey)}">
+              <td colspan="5">
+                <div class="detail-panel">
+                  <div class="detail-block full">
+                    <div class="detail-label">Description</div>
+                    <p class="detail-text">${escapeHtml(f.description)}</p>
+                  </div>
+                  <div class="detail-block">
+                    <div class="detail-label">
+                      <span>Evidence</span>
+                      <button type="button" class="copy-btn" data-copy="${escapeHtml(f.evidence)}">Copy</button>
+                    </div>
+                    <pre class="evidence-box">${escapeHtml(f.evidence || 'No raw evidence captured.')}</pre>
+                  </div>
+                  <div class="detail-block">
+                    <div class="detail-label">Remediation</div>
+                    <div class="remediation-box">${escapeHtml(f.remediation || 'Review configuration and apply least-privilege controls.')}</div>
+                  </div>
+                </div>
+              </td>
+            </tr>
+          `;
+        }).join('');
+
+        findingsTbody.querySelectorAll('.finding-row').forEach(row => {
+          row.addEventListener('click', () => {
+            const key = row.getAttribute('data-row-key');
+            const detail = findingsTbody.querySelector(`.detail-row[data-detail-key="${CSS.escape(key)}"]`);
+            if (state.expandedRows.has(key)) {
+              state.expandedRows.delete(key);
+              row.classList.remove('expanded');
+              if (detail) detail.classList.remove('open');
+            } else {
+              state.expandedRows.add(key);
+              row.classList.add('expanded');
+              if (detail) detail.classList.add('open');
+            }
+          });
+        });
+
+        findingsTbody.querySelectorAll('.copy-btn').forEach(btn => {
+          btn.addEventListener('click', async (e) => {
+            e.stopPropagation();
+            const text = btn.getAttribute('data-copy') || '';
+            try {
+              await navigator.clipboard.writeText(text);
+              btn.textContent = 'Copied!';
+              setTimeout(() => { btn.textContent = 'Copy'; }, 1200);
+            } catch (_) {}
+          });
+        });
+      }
+
+      // Event Listeners
+      scanForm.addEventListener('submit', (e) => {
+        e.preventDefault();
+        runScan(targetInput.value);
+      });
+
+      function triggerDemoScan() {
+        const demoUrl = window.location.origin + '/demo-target';
+        targetInput.value = demoUrl;
+        runScan(demoUrl);
+      }
+
+      btnDemoScan.addEventListener('click', triggerDemoScan);
+      btnEmptyDemo.addEventListener('click', triggerDemoScan);
+
+      btnRefreshHistory.addEventListener('click', () => fetchHistory(false));
+
+      findingsSearch.addEventListener('input', (e) => {
+        state.searchQuery = e.target.value;
+        renderFindingsTable();
+      });
+
+      document.querySelectorAll('.kpi-card[data-sev-filter]').forEach(card => {
+        card.addEventListener('click', () => {
+          const sev = card.getAttribute('data-sev-filter');
+          state.activeSev = (state.activeSev === sev) ? 'ALL' : sev;
+          renderReport();
+        });
+      });
+
+      btnExportSarif.addEventListener('click', () => {
+        if (!state.currentScan) return;
+        const id = state.currentScan.scan_id;
+        const a = document.createElement('a');
+        a.href = '/api/scans/' + encodeURIComponent(id) + '/sarif';
+        a.download = 'secprobe-' + id + '.sarif.json';
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+      });
+
+      btnExportHtml.addEventListener('click', () => {
+        if (!state.currentScan) return;
+        const id = state.currentScan.scan_id;
+        window.open('/api/scans/' + encodeURIComponent(id) + '/report.html', '_blank', 'noopener,noreferrer');
+      });
+
+      // Init
+      fetchHistory(true);
+    })();
+  </script>
+</body>
+</html>
