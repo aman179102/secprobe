@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from enum import Enum
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, model_validator
 
 
 class Severity(str, Enum):
@@ -24,6 +24,23 @@ SEVERITY_WEIGHTS: dict[Severity, int] = {
     Severity.INFO: 0,
 }
 
+RULE_CVSS_MAP: dict[str, float] = {
+    "SEC-AC-001": 9.8,
+    "SEC-INJ-002": 9.1,
+    "SEC-CORS-001": 7.5,
+    "SEC-CSRF-001": 7.1,
+    "SEC-INJ-001": 6.8,
+    "SEC-INJ-003": 6.1,
+}
+
+SEVERITY_DEFAULT_CVSS: dict[Severity, float] = {
+    Severity.CRITICAL: 9.4,
+    Severity.HIGH: 7.5,
+    Severity.MEDIUM: 5.3,
+    Severity.LOW: 3.1,
+    Severity.INFO: 0.0,
+}
+
 
 class Finding(BaseModel):
     """A single security finding produced by a scanner module."""
@@ -36,6 +53,15 @@ class Finding(BaseModel):
     evidence: str
     remediation: str
     url: str
+    cvss_score: float | None = Field(default=None, ge=0.0, le=10.0)
+
+    @model_validator(mode="after")
+    def _populate_cvss(self) -> "Finding":
+        if self.cvss_score is None:
+            self.cvss_score = RULE_CVSS_MAP.get(
+                self.rule_id, SEVERITY_DEFAULT_CVSS[self.severity]
+            )
+        return self
 
 
 class SeverityCounts(BaseModel):
